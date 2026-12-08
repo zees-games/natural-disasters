@@ -44,6 +44,14 @@ xvfb-run -a godot --path . res://examples/disasters_demo.tscn -- --kind tornado 
 
 The demo is interactive without `--shot` (keys 1 to 5 start a disaster, 0 stops).
 
+## Status
+
+This repository is still a big work in progress and in active development. A lot already works, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised.
+
+- The API may still change without notice.
+- It is meant for games built on GameSpice (see [gs-bootstrap](https://github.com/gamespice-platform/bootstrap)) and is one part of a very large codebase: many addons and many games, which is a big part of why things take time to finish and polish.
+- Report problems on the [issue tracker](https://github.com/zees-games/natural-disasters/issues).
+
 ## Credits
 
 | Asset | Author / source | License | Where |
@@ -53,11 +61,3 @@ The demo is interactive without `--shot` (keys 1 to 5 start a disaster, 0 stops)
 | Textures | Generated in code | none | in code |
 
 Code is MIT (see `LICENSE`). The design was informed only by a public description of what such disasters do; no third-party code or assets were used.
-
-## Status: work in progress
-
-This repository is still a big work in progress and in active development. A lot already works, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised.
-
-- The API may still change without notice.
-- It is meant for games built on GameSpice (see [gs-bootstrap](https://github.com/gamespice-platform/bootstrap)) and is one part of a very large codebase: many addons and many games, which is a big part of why things take time to finish and polish.
-- Report problems on the [issue tracker](https://github.com/zees-games/natural-disasters/issues).
