@@ -9,5 +9,7 @@ extends RefCounted
 # 1: everything: GSDisasterManager (register_kind, start, stop, receive, send_fn, snapshot),
 #    GSDisasterDirector, GSDisasterKind and the four stock kinds, GSDisasterShake,
 #    GSDisasterCvars and GSDisasterCommands.
-const LEVEL := 1
+# 2: GSDisasterPushes; GSDisasterManager.known_bodies, blast_bodies and native_impulses;
+#    GSDisasterWind.full_wind.
+const LEVEL := 2
 const OLDEST := 1

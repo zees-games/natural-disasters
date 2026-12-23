@@ -48,6 +48,10 @@ Queries for a game's own physics: `wind_at(point)` (a vehicle can be pushed by i
 
 Subclass `GSDisasterKind` (`id`, `defaults()`, `server_start/tick/end`, `make_view`, `shake_at`, `wind_at`) and call `manager.register_kind(kind)`; it returns `CODE_CONFLICT` for a taken id unless `replace` is true. A kind registered after a console is bound gets its cvars too. `stock_kinds = false` leaves the five stock kinds out. A game with its own weather (rain on a delivery route, say) registers a kind rather than forking.
 
+## Native ticks
+
+With [GameSpice Sim](https://github.com/gamespice-platform/sim) in the project, the authority's pushes run in Rust: all running events over all loose bodies in one call. Without it the kinds' `server_tick` does the same work in GDScript with the same results. A kind or manager whose script overrides one of the replaced methods keeps it. `GSDisasterPushes.native = false` turns the native path off, and `native_impulses()` counts what it gave.
+
 ## Settings and cvars
 
 Layered like the rest of the family: exported defaults, JSON file, environment (`DISASTERS_`), command line (`--disasters-`), then cvars on a bound console (`manager.bind_console(console)`), each named `disaster_<key>`: `director_enabled`, `interval_min`, `interval_max`, `max_active`, `kinds`, `seed`, `affect_all_bodies`, `lightning_damage`, `tornado_damage`, `tornado_player_strength` (a player in the funnel is flung at this multiple of the flow), `tornado_player_lift` (extra upward share), `wind_push`, `wind_max_accel` (wind is a bounded push, never a pull toward the wind's speed; body meta `disaster_wind_scale` scales it per body), and per kind `<kind>_intensity`, `_duration`, `_radius`, `_weight`. Commands: `disaster <kind> [intensity] [duration] [radius]`, `disaster_stop [kind]`, `disaster_list`.
@@ -56,7 +60,7 @@ Layered like the rest of the family: exported defaults, JSON file, environment (
 
 ```bash
 godot --headless --path . --import
-timeout 300 godot --headless --path . res://examples/disasters_selftest.tscn   # 116 checks
+timeout 300 godot --headless --path . res://examples/disasters_selftest.tscn
 xvfb-run -a godot --path . res://examples/disasters_demo.tscn -- --kind tornado --shot out.png
 ```
 

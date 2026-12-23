@@ -35,12 +35,17 @@ static func gust(ev: GSDisasterEvent, t: float) -> float:
 	return 0.65 + 0.35 * sin(t * 0.8 + a) * sin(t * 0.27 + b)
 
 
+## The wind now, before it fades at the rim.
+static func full_wind(ev: GSDisasterEvent) -> Vector3:
+	return ev.heading_vector() * 10.0 * ev.intensity * gust(ev, ev.elapsed) * ev.envelope()
+
+
 func wind_at(ev: GSDisasterEvent, at: Vector3) -> Vector3:
 	var d := ev.flat_distance(at)
 	if d >= ev.radius:
 		return Vector3.ZERO
 	var edge := clampf((ev.radius - d) / (ev.radius * 0.25), 0.0, 1.0)
-	return ev.heading_vector() * 10.0 * ev.intensity * gust(ev, ev.elapsed) * ev.envelope() * edge
+	return full_wind(ev) * edge
 
 
 func server_tick(ev: GSDisasterEvent, delta: float, ctx: GSDisasterManager) -> void:

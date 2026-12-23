@@ -62,16 +62,21 @@ func strike(ev: GSDisasterEvent, ctx: GSDisasterManager, aim_at: Variant = null)
 		if d <= BLAST_RADIUS:
 			var away := (p.global_position - at).normalized()
 			ctx.push_player(p, (away + Vector3.UP * 0.6) * (7.0 * ev.intensity * (1.0 - d / BLAST_RADIUS)), ev)
+	if not ctx.blast_bodies(at, BLAST_RADIUS, ev.intensity):
+		_throw_bodies(ev, ctx, at)
+	st["target"] = collider
+	ctx.broadcast(ev, {"t": "strike", "p": [at.x, at.y, at.z], "n": rng.randi()})
+	st.erase("target")
+	return at
+
+
+func _throw_bodies(ev: GSDisasterEvent, ctx: GSDisasterManager, at: Vector3) -> void:
 	for b in ctx.bodies():
 		var db := b.global_position.distance_to(at)
 		if db <= BLAST_RADIUS:
 			var f := 1.0 - db / BLAST_RADIUS
 			var dir := (b.global_position - at + Vector3.UP * 0.5).normalized()
 			ctx.impulse_body(b, dir * b.mass * 9.0 * ev.intensity * f, at)
-	st["target"] = collider
-	ctx.broadcast(ev, {"t": "strike", "p": [at.x, at.y, at.z], "n": rng.randi()})
-	st.erase("target")
-	return at
 
 
 func _aim_point(ev: GSDisasterEvent, ctx: GSDisasterManager, rng: RandomNumberGenerator) -> Vector3:

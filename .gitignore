@@ -11,6 +11,9 @@
 # section against the real console; without it that section says so out loud.
 /addons/gs_server
 
+# gs-sim is OPTIONAL (native pushes) and linked only so the suite can compare them with the script.
+/addons/gs_sim
+
 build/
 export_presets.cfg
 .DS_Store

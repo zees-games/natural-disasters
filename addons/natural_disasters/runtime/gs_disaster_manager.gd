@@ -89,6 +89,7 @@ var _rng := RandomNumberGenerator.new()
 var _bodies: Array[RigidBody3D] = []
 var _body_age: float = 1e9
 var _pulses: Array = []
+var _pushes := GSDisasterPushes.new()
 
 
 func _ready() -> void:
@@ -434,10 +435,12 @@ func step(delta: float) -> void:
 	for pulse in _pulses:
 		pulse[2] += delta
 	_pulses = _pulses.filter(func(p: Array) -> bool: return p[2] < 2.5)
-	for ev in _events.duplicate():
+	var running: Array[GSDisasterEvent] = _events.duplicate()
+	for i in running.size():
+		var ev := running[i]
 		ev.elapsed += delta
 		var kind: GSDisasterKind = _kinds.get(ev.kind)
-		if authority and kind != null and not ev.is_over():
+		if authority and kind != null and not ev.is_over() and not _pushes.tick(self, running, i, delta):
 			kind.server_tick(ev, delta, self)
 		var view: GSDisasterView = _views.get(ev.id)
 		if view != null and is_instance_valid(view):
@@ -546,10 +549,25 @@ func bodies() -> Array[RigidBody3D]:
 			if b is RigidBody3D and is_instance_valid(b):
 				out.append(b)
 		return out
+	return known_bodies().filter(func(b: RigidBody3D) -> bool: return is_instance_valid(b) and b.is_inside_tree())
+
+
+## The world's loose bodies as last searched for, at most [constant BODY_REFRESH] seconds ago. Some may be gone since.
+func known_bodies() -> Array[RigidBody3D]:
 	if _body_age >= BODY_REFRESH:
 		_body_age = 0.0
 		_bodies = _scan_bodies()
-	return _bodies.filter(func(b: RigidBody3D) -> bool: return is_instance_valid(b) and b.is_inside_tree())
+	return _bodies
+
+
+## Throws the bodies within [param reach] of a lightning strike natively. False when the kind must do it itself.
+func blast_bodies(strike: Vector3, reach: float, intensity: float) -> bool:
+	return _pushes.blast(self, strike, reach, intensity)
+
+
+## Impulses given to bodies natively; 0 where the kinds push in script.
+func native_impulses() -> int:
+	return _pushes.impulses()
 
 
 func _scan_bodies() -> Array[RigidBody3D]:
@@ -561,6 +579,8 @@ func _scan_bodies() -> Array[RigidBody3D]:
 			out.append(n)
 	if config != null and bool(value("affect_all_bodies", true)):
 		var host := world_node()
+		if host != null and _pushes.scans(self):
+			return _pushes.loose_bodies(host, out)
 		if host != null:
 			_collect_bodies(host, out)
 	return out.filter(func(b: RigidBody3D) -> bool: return not b.has_meta(IMMUNE_META) and not b.freeze)

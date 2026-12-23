@@ -9,8 +9,9 @@ extends Node3D
 ## section and not the run, and a suite reporting "0 failed" with checks missing is a failure
 ## this family has shipped more than once.
 
-const EXPECTED_SECTIONS := 11
-const EXPECTED_CHECKS := 122
+const NativeChecks := preload("res://examples/disasters_native_checks.gd")
+const EXPECTED_SECTIONS := 12
+const EXPECTED_CHECKS := 126
 
 var _passed := 0
 var _failed := 0
@@ -103,6 +104,7 @@ func _ready() -> void:
 	await _wind()
 	await _earthquake()
 	await _thunderstorm()
+	await _native_pushes()
 	await _replication()
 	_director()
 	await _views_and_shake()
@@ -512,6 +514,12 @@ func _thunderstorm() -> void:
 	_check(strikes.size() > before, "a running storm strikes by itself (%d bolts)" % (strikes.size() - before))
 	_check(m.receive({"t": "strike"}).error.code == GSError.CODE_FORBIDDEN, "a strike message is refused by the authority")
 	root.queue_free()
+	_done()
+
+
+func _native_pushes() -> void:
+	_section("native pushes")
+	await NativeChecks.new().run(self)
 	_done()
 
 
