@@ -11,7 +11,7 @@ extends Node3D
 
 const NativeChecks := preload("res://examples/disasters_native_checks.gd")
 const EXPECTED_SECTIONS := 12
-const EXPECTED_CHECKS := 126
+const EXPECTED_CHECKS := 127
 
 var _passed := 0
 var _failed := 0

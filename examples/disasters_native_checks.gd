@@ -6,6 +6,13 @@ extends RefCounted
 var _suite: Node = null
 
 
+## Only a build server may run without the library, and never when GS_SIM_REQUIRE_NATIVE=1 or --require-native asks.
+func _waived(native_class: StringName) -> bool:
+	if OS.get_environment("GS_SIM_REQUIRE_NATIVE") == "1" or "--require-native" in OS.get_cmdline_user_args():
+		return false
+	return OS.has_environment("CI") and not ClassDB.class_exists(native_class)
+
+
 ## Every stock kind over the same bodies and people; what each ends up with.
 func _storm_of_all(in_rust: bool, kind: GSDisasterKind = null) -> Dictionary:
 	GSDisasterPushes.native = in_rust
@@ -57,8 +64,7 @@ func run(suite: Node) -> void:
 	var script := await _storm_of_all(false)
 	var rust := await _storm_of_all(true)
 	var loaded := ClassDB.class_exists(GSDisasterPushes.NATIVE_CLASS)
-	if not loaded:
-		print("  GameSpice Sim is not loaded: script is compared with script here")
+	_suite._check(loaded or _waived(GSDisasterPushes.NATIVE_CLASS), "GameSpice Sim is loaded, or both storms were the script's")
 	_suite._check((int(rust["native"]) > 0) == loaded and int(script["native"]) == 0,
 		"the bodies are pushed natively exactly when that is loaded and on (%d)" % rust["native"])
 	for key: String in ["balls", "people"]:
