@@ -10,8 +10,9 @@ extends Node3D
 ## this family has shipped more than once.
 
 const NativeChecks := preload("res://examples/disasters_native_checks.gd")
-const EXPECTED_SECTIONS := 12
-const EXPECTED_CHECKS := 127
+const AnyMapChecks := preload("res://examples/disasters_anymap_checks.gd")
+const EXPECTED_SECTIONS := 13
+const EXPECTED_CHECKS := 138
 
 var _passed := 0
 var _failed := 0
@@ -107,6 +108,7 @@ func _ready() -> void:
 	await _native_pushes()
 	await _replication()
 	_director()
+	await AnyMapChecks.run(self)
 	await _views_and_shake()
 	print("")
 	var ran := _passed + _failed
@@ -615,6 +617,7 @@ func _director() -> void:
 	m.config.interval_min = 10.0
 	m.config.interval_max = 20.0
 	m.config.seed = 77
+	m.config.director_grace = 0.0
 	var director := GSDisasterDirector.new()
 	director.manager = m
 	root.add_child(director)

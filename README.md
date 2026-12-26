@@ -44,6 +44,26 @@ Nodes (all `GS`-prefixed, no autoloads, hosts found through `GSNodeRef`):
 
 Queries for a game's own physics: `wind_at(point)` (a vehicle can be pushed by it), `shake_at(point)`, `is_active(kind)`, `active()`. Lightning on cue: `get_kind(&"thunderstorm").strike(event, manager, at_point)`.
 
+## Wiring it into a game (Fatal Contact)
+
+Link `addons/natural_disasters` into the game's `addons/` (it needs `gs_core`; `gs_server` and `gs_sim` are optional). No map setup is needed.
+
+Every machine adds one `GSDisasterManager` under the node the map is loaded into (or set its `world`) and one `GSDisasterShake`:
+
+| Where | Wire |
+|---|---|
+| Authority (server or listen host) | `authority = true`, `send_fn` to broadcast to every client, `damage_fn`, `players_fn` (living players only), `player_push_fn`, and a `GSDisasterDirector` with `manager` set |
+| Client | `authority = false`, `receive(msg)` for every message from the server, `players_fn` and `player_push_fn` if it predicts movement; no director needed (one would idle) |
+| Late joiner | the authority calls `send_snapshot(func(msg): send_to(peer, msg))` once the peer has loaded the map |
+| Round start and map change (authority) | `director.round_started()`: ends what is running, restarts the grace, re-measures the map |
+
+| Game setting | Addon field |
+|---|---|
+| `sv_disasters` (0 by default) | `manager.config.director_enabled`, set to false until the toggle is on (the addon's own default is true); call `manager.stop()` when switching off |
+| `sv_disasters_frequency` (1; 2 is twice as often) | `director.frequency`, live; multiplies the `disaster_director_frequency` cvar |
+
+What the director does with no map setup: a random kind by weight, a random gap, heading and strength (`director_intensity_min`/`_max`, 0.7 to 1.25), centred near a random player on the ground under them, or anywhere on the map with nobody alive. The map's size comes from its static collision and meshes and caps the radius. A game that knows better sets `bounds_fn` or `origin_fn`. Nothing starts for `director_grace` seconds (30) after the director starts or `round_started()`.
+
 ## Registering your own disaster
 
 Subclass `GSDisasterKind` (`id`, `defaults()`, `server_start/tick/end`, `make_view`, `shake_at`, `wind_at`) and call `manager.register_kind(kind)`; it returns `CODE_CONFLICT` for a taken id unless `replace` is true. A kind registered after a console is bound gets its cvars too. `stock_kinds = false` leaves the five stock kinds out. A game with its own weather (rain on a delivery route, say) registers a kind rather than forking.
@@ -54,7 +74,7 @@ With [GameSpice Sim](https://github.com/gamespice-platform/sim) in the project, 
 
 ## Settings and cvars
 
-Layered like the rest of the family: exported defaults, JSON file, environment (`DISASTERS_`), command line (`--disasters-`), then cvars on a bound console (`manager.bind_console(console)`), each named `disaster_<key>`: `director_enabled`, `interval_min`, `interval_max`, `max_active`, `kinds`, `seed`, `affect_all_bodies`, `lightning_damage`, `tornado_damage`, `tornado_player_strength` (a player in the funnel is flung at this multiple of the flow), `tornado_player_lift` (extra upward share), `wind_push`, `wind_max_accel` (wind is a bounded push, never a pull toward the wind's speed; body meta `disaster_wind_scale` scales it per body), and per kind `<kind>_intensity`, `_duration`, `_radius`, `_weight`. Commands: `disaster <kind> [intensity] [duration] [radius]`, `disaster_stop [kind]`, `disaster_list`.
+Layered like the rest of the family: exported defaults, JSON file, environment (`DISASTERS_`), command line (`--disasters-`), then cvars on a bound console (`manager.bind_console(console)`), each named `disaster_<key>`: `director_enabled`, `director_frequency`, `director_grace`, `director_intensity_min`, `director_intensity_max`, `interval_min`, `interval_max`, `max_active`, `kinds`, `seed`, `affect_all_bodies`, `lightning_damage`, `tornado_damage`, `tornado_player_strength` (a player in the funnel is flung at this multiple of the flow), `tornado_player_lift` (extra upward share), `wind_push`, `wind_max_accel` (wind is a bounded push, never a pull toward the wind's speed; body meta `disaster_wind_scale` scales it per body), and per kind `<kind>_intensity`, `_duration`, `_radius`, `_weight`. Commands: `disaster <kind> [intensity] [duration] [radius]`, `disaster_stop [kind]`, `disaster_list`.
 
 ## Examples and tests
 

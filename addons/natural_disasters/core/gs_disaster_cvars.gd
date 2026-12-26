@@ -15,6 +15,10 @@ const FLAGS := (1 << 0) | (1 << 5)
 
 const DESCRIPTIONS := {
 	"director_enabled": "Whether the director schedules disasters by itself.",
+	"director_frequency": "How often the director strikes: 2 is twice as often, 0 never.",
+	"director_grace": "Seconds after a round starts during which the director starts nothing.",
+	"director_intensity_min": "Low end of the director's random strength multiplier.",
+	"director_intensity_max": "High end of the director's random strength multiplier.",
 	"interval_min": "Shortest gap, in seconds, between one disaster ending and the next being chosen.",
 	"interval_max": "Longest gap, in seconds, between disasters.",
 	"max_active": "How many disasters may run at once.",

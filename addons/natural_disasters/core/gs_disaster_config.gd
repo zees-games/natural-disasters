@@ -18,6 +18,16 @@ const NO_SEED := 0
 
 ## Whether the director schedules anything. The manager's own `start` works either way.
 @export var director_enabled: bool = true
+## How often the director strikes, as a multiplier on the schedule: 2 is twice as often, 0.5
+## half as often, 0 never. Multiplies [member GSDisasterDirector.frequency].
+@export_range(0.0, 10.0, 0.05, "or_greater") var director_frequency: float = 1.0
+## Seconds after the director starts, and after each [method GSDisasterDirector.round_started],
+## during which it starts nothing, so no disaster lands on spawn protection. 0 is none.
+@export_range(0.0, 600.0, 1.0, "or_greater") var director_grace: float = 30.0
+## The director's random strength: each disaster's configured intensity is multiplied by a
+## draw between these two. Both 1 turns it off.
+@export_range(0.0, 10.0, 0.05, "or_greater") var director_intensity_min: float = 0.7
+@export_range(0.0, 10.0, 0.05, "or_greater") var director_intensity_max: float = 1.25
 ## Seconds between one disaster ending and the next being chosen, drawn uniformly.
 @export_range(1.0, 7200.0, 1.0, "or_greater") var interval_min: float = 120.0
 @export_range(1.0, 7200.0, 1.0, "or_greater") var interval_max: float = 300.0
@@ -80,6 +90,11 @@ func validate() -> GSResult:
 		return GSResult.fail(
 			GSError.CODE_INVALID, "interval_max is below interval_min.",
 			"%s < %s" % [interval_max, interval_min]
+		)
+	if director_intensity_max < director_intensity_min:
+		return GSResult.fail(
+			GSError.CODE_INVALID, "director_intensity_max is below director_intensity_min.",
+			"%s < %s" % [director_intensity_max, director_intensity_min]
 		)
 	return GSResult.success(self)
 

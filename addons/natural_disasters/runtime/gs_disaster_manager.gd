@@ -76,8 +76,11 @@ var bodies_fn: Callable = Callable()
 ## `() -> Array` of Node3D. Without one: group `disaster_players`.
 var players_fn: Callable = Callable()
 ## `(rng: RandomNumberGenerator) -> Vector3`: where the director centres a disaster. Without
-## one: a random player's position, else the world's origin.
+## one: the ground under a random player, else a random point of [method play_bounds].
 var origin_fn: Callable = Callable()
+## `() -> AABB`: the playable area. Without one, the box of the world's static collision and
+## meshes, else of the players.
+var bounds_fn: Callable = Callable()
 
 var _console: Object = null
 var _kinds: Dictionary = {}
@@ -89,6 +92,10 @@ var _rng := RandomNumberGenerator.new()
 var _bodies: Array[RigidBody3D] = []
 var _body_age: float = 1e9
 var _pulses: Array = []
+var _keys: Dictionary = {}
+var _keys_of: GSDisasterConfig = null
+var _bounds := AABB()
+var _bounds_read := false
 var _pushes := GSDisasterPushes.new()
 
 
@@ -187,8 +194,15 @@ func value(key: String, fallback: Variant) -> Variant:
 					return String(_console.call("get_string", cvar_name, fallback))
 				_:
 					return float(_console.call("get_float", cvar_name, fallback))
-	if config != null and config.has_key(key):
-		return config.get(key)
+	if config != null:
+		# `has_key` lists every property per call (about 250 us), and this runs each tick.
+		if config != _keys_of:
+			_keys_of = config
+			_keys = {}
+			for k in config.config_keys():
+				_keys[k] = true
+		if _keys.has(key):
+			return config.get(key)
 	return fallback
 
 
@@ -526,7 +540,7 @@ func viewer_position() -> Vector3:
 	return Vector3.ZERO
 
 
-## A point to centre a disaster on, from [member origin_fn] or the players or the origin.
+## A point to centre a disaster on, from [member origin_fn], the players or the map.
 func pick_origin(rng: RandomNumberGenerator = null) -> Vector3:
 	var r := rng if rng != null else _rng
 	if origin_fn.is_valid():
@@ -536,8 +550,69 @@ func pick_origin(rng: RandomNumberGenerator = null) -> Vector3:
 	var list := players()
 	if not list.is_empty():
 		var p: Node3D = list[r.randi() % list.size()]
-		return Vector3(p.global_position.x, 0.0, p.global_position.z)
+		var at := p.global_position
+		return Vector3(at.x, ground_under(at, at.y), at.z)
+	var area := play_bounds()
+	if area.size.x > 0.0 or area.size.z > 0.0:
+		var x := r.randf_range(area.position.x, area.end.x)
+		var z := r.randf_range(area.position.z, area.end.z)
+		return Vector3(x, ground_under(Vector3(x, area.end.y + 1.0, z), area.position.y), z)
 	return Vector3.ZERO
+
+
+## The height of the first surface below [param from], or [param fallback] when there is none.
+func ground_under(from: Vector3, fallback: float) -> float:
+	var hit := raycast(from, from + Vector3.DOWN * 2000.0)
+	return (hit["position"] as Vector3).y if hit.has("position") else fallback
+
+
+## The playable area: [member bounds_fn], else the box around the world's static collision
+## and meshes (walked once, then kept until [method forget_bounds]), else around the players.
+## Empty when there is nothing to measure.
+func play_bounds() -> AABB:
+	if bounds_fn.is_valid():
+		var v: Variant = bounds_fn.call()
+		if v is AABB:
+			return v
+	if not _bounds_read:
+		var boxes: Array[AABB] = []
+		var host := world_node()
+		if host != null and host.is_inside_tree():
+			_collect_boxes(host, boxes)
+		if not boxes.is_empty():
+			_bounds = boxes[0]
+			for b in boxes:
+				_bounds = _bounds.merge(b)
+			_bounds_read = true
+	if _bounds_read:
+		return _bounds
+	var list := players()
+	if list.is_empty():
+		return AABB()
+	var out := AABB(list[0].global_position, Vector3.ZERO)
+	for p in list:
+		out = out.expand(p.global_position)
+	return out
+
+
+## Drops the measured map bounds; call when the map changes.
+func forget_bounds() -> void:
+	_bounds_read = false
+
+
+func _collect_boxes(node: Node, out: Array[AABB]) -> void:
+	if node is GSDisasterView or node is RigidBody3D or node is CharacterBody3D:
+		return
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		var mesh := node as MeshInstance3D
+		out.append(mesh.global_transform * mesh.get_aabb())
+	elif node is CollisionShape3D and node.get_parent() is StaticBody3D:
+		var shape := (node as CollisionShape3D).shape
+		# A world boundary plane has no extent to measure.
+		if shape != null and not shape is WorldBoundaryShape3D:
+			out.append((node as Node3D).global_transform * shape.get_debug_mesh().get_aabb())
+	for child in node.get_children():
+		_collect_boxes(child, out)
 
 
 # --- What a kind acts on ----------------------------------------------------

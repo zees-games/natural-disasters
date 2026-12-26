@@ -11,5 +11,8 @@ extends RefCounted
 #    GSDisasterCvars and GSDisasterCommands.
 # 2: GSDisasterPushes; GSDisasterManager.known_bodies, blast_bodies and native_impulses;
 #    GSDisasterWind.full_wind.
-const LEVEL := 2
+# 3: GSDisasterDirector.frequency, round_started, effective_frequency and draw_overrides;
+#    GSDisasterManager.bounds_fn, play_bounds, forget_bounds and ground_under; settings
+#    director_frequency, director_grace and director_intensity_min/max.
+const LEVEL := 3
 const OLDEST := 1
