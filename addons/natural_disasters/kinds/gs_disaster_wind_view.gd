@@ -29,7 +29,7 @@ func build() -> void:
 
 
 # native-twin: GSSimDisasters.draw
-func update_view(_delta: float) -> void:
+func update_view(delta: float) -> void:
 	var native := GSDisasterEvent.native
 	if native != null:
 		native.call(&"draw", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
