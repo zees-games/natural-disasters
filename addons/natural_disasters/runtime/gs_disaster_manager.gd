@@ -89,14 +89,11 @@ var _views: Dictionary = {}
 var _state: Dictionary = {}
 var _next_id: int = 1
 var _rng := RandomNumberGenerator.new()
-var _bodies: Array[RigidBody3D] = []
-var _body_age: float = 1e9
-var _pulses: Array = []
 var _keys: Dictionary = {}
 var _keys_of: GSDisasterConfig = null
 var _bounds := AABB()
 var _bounds_read := false
-var _pushes := GSDisasterPushes.new()
+var _native: RefCounted = GSDisasterEvent.make_native()
 
 
 func _ready() -> void:
@@ -444,23 +441,10 @@ func _physics_process(delta: float) -> void:
 
 ## Advances every disaster by [param delta]. Public so a suite, or a game that steps its
 ## world by hand, can drive it without a scene tree.
+# native-twin: GSSimDisasters.step
 func step(delta: float) -> void:
-	_body_age += delta
-	for pulse in _pulses:
-		pulse[2] += delta
-	_pulses = _pulses.filter(func(p: Array) -> bool: return p[2] < 2.5)
-	var running: Array[GSDisasterEvent] = _events.duplicate()
-	for i in running.size():
-		var ev := running[i]
-		ev.elapsed += delta
-		var kind: GSDisasterKind = _kinds.get(ev.kind)
-		if authority and kind != null and not ev.is_over() and not _pushes.tick(self, running, i, delta):
-			kind.server_tick(ev, delta, self)
-		var view: GSDisasterView = _views.get(ev.id)
-		if view != null and is_instance_valid(view):
-			view.refresh(delta)
-		if ev.is_over():
-			_end(ev)
+	if _native != null:
+		_native.call(&"step", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 # --- Queries ----------------------------------------------------------------
@@ -499,31 +483,21 @@ func state(ev: GSDisasterEvent) -> Dictionary:
 
 
 ## Camera shake at a point, 0..1: the strongest running event, plus any lightning pulse.
+# native-twin: GSSimDisasters.shake_at
 func shake_at(at: Vector3) -> float:
-	var best := 0.0
-	for ev in _events:
-		var kind: GSDisasterKind = _kinds.get(ev.kind)
-		if kind != null:
-			best = maxf(best, kind.shake_at(ev, at))
-	for p in _pulses:
-		var fall := clampf(1.0 - at.distance_to(p[0]) / 150.0, 0.0, 1.0)
-		best = maxf(best, float(p[1]) * fall * clampf(1.0 - float(p[2]) / 2.5, 0.0, 1.0))
-	return clampf(best, 0.0, 1.0)
+	return _native.call(&"shake_at", self, at) if _native != null else 0.0  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## A short shake from a point, for a kind's own events (a bolt landing).
 func add_shake_pulse(at: Vector3, amount: float) -> void:
-	_pulses.append([at, clampf(amount, 0.0, 1.0), 0.0])
+	if _native != null:
+		_native.call(&"pulse", at, amount)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The wind at a point, metres per second, summed over every event that blows.
+# native-twin: GSSimDisasters.wind_at
 func wind_at(at: Vector3) -> Vector3:
-	var sum := Vector3.ZERO
-	for ev in _events:
-		var kind: GSDisasterKind = _kinds.get(ev.kind)
-		if kind != null:
-			sum += kind.wind_at(ev, at)
-	return sum
+	return _native.call(&"wind_at", self, at) if _native != null else Vector3.ZERO  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func world_node() -> Node3D:
@@ -617,55 +591,30 @@ func _collect_boxes(node: Node, out: Array[AABB]) -> void:
 
 # --- What a kind acts on ----------------------------------------------------
 
+# native-twin: GSSimDisasters.bodies
 func bodies() -> Array[RigidBody3D]:
-	if bodies_fn.is_valid():
-		var out: Array[RigidBody3D] = []
-		for b in bodies_fn.call():
-			if b is RigidBody3D and is_instance_valid(b):
-				out.append(b)
-		return out
-	return known_bodies().filter(func(b: RigidBody3D) -> bool: return is_instance_valid(b) and b.is_inside_tree())
-
-
-## The world's loose bodies as last searched for, at most [constant BODY_REFRESH] seconds ago. Some may be gone since.
-func known_bodies() -> Array[RigidBody3D]:
-	if _body_age >= BODY_REFRESH:
-		_body_age = 0.0
-		_bodies = _scan_bodies()
-	return _bodies
+	var out: Array[RigidBody3D] = []
+	if _native != null:
+		out.assign(_native.call(&"bodies", self))  # perf-lint: allow dynamic_call a native class reached by name
+	return out
 
 
 ## Throws the bodies within [param reach] of a lightning strike natively. False when the kind must do it itself.
-func blast_bodies(strike: Vector3, reach: float, intensity: float) -> bool:
-	return _pushes.blast(self, strike, reach, intensity)
+# native-twin: GSSimDisasters.blast
+func blast_bodies(strike: Vector3, reach: float, intensity: float) -> void:
+	if _native != null:
+		_native.call(&"blast", self, strike, reach, intensity)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Impulses given to bodies natively; 0 where the kinds push in script.
 func native_impulses() -> int:
-	return _pushes.impulses()
+	return _native.call(&"impulses") if _native != null else 0  # perf-lint: allow dynamic_call a native class reached by name
 
 
-func _scan_bodies() -> Array[RigidBody3D]:
-	var out: Array[RigidBody3D] = []
-	if not is_inside_tree():
-		return out
-	for n in get_tree().get_nodes_in_group(BODY_GROUP):
-		if n is RigidBody3D:
-			out.append(n)
-	if config != null and bool(value("affect_all_bodies", true)):
-		var host := world_node()
-		if host != null and _pushes.scans(self):
-			return _pushes.loose_bodies(host, out)
-		if host != null:
-			_collect_bodies(host, out)
-	return out.filter(func(b: RigidBody3D) -> bool: return not b.has_meta(IMMUNE_META) and not b.freeze)
-
-
+# native-twin: GSSimDisasters.under
 func _collect_bodies(node: Node, out: Array[RigidBody3D]) -> void:
-	for child in node.get_children():
-		if child is RigidBody3D and not out.has(child):
-			out.append(child)
-		_collect_bodies(child, out)
+	if _native != null:
+		out.assign(_native.call(&"under", node, out))  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func players() -> Array[Node3D]:
@@ -682,15 +631,10 @@ func players() -> Array[Node3D]:
 	return out
 
 
+# native-twin: GSSimDisasters.push_player
 func push_player(player: Node3D, dv: Vector3, ev: GSDisasterEvent) -> void:
-	if player_push_fn.is_valid():
-		player_push_fn.call(player, dv, ev)
-	elif player.has_method("apply_external_velocity"):
-		player.call("apply_external_velocity", dv)
-	elif player.has_method("apply_disaster_push"):
-		player.call("apply_disaster_push", dv)
-	elif player is CharacterBody3D:
-		(player as CharacterBody3D).velocity += dv
+	if _native != null and is_instance_valid(player):
+		_native.call(&"push_player", self, player, dv, ev)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func impulse_body(body: RigidBody3D, impulse: Vector3, at: Vector3) -> void:
@@ -700,15 +644,10 @@ func impulse_body(body: RigidBody3D, impulse: Vector3, at: Vector3) -> void:
 	body.apply_impulse(impulse, at - body.global_position)
 
 
+# native-twin: GSSimDisasters.damage
 func damage(target: Object, amount: float, at: Vector3, ev: GSDisasterEvent) -> void:
-	if amount <= 0.0 or target == null:
-		return
-	if damage_fn.is_valid():
-		damage_fn.call(target, amount, at, ev)
-	elif target.has_method("apply_disaster_damage"):
-		target.call("apply_disaster_damage", amount, at)
-	elif target.has_method("take_damage"):
-		target.call("take_damage", amount)
+	if _native != null and is_instance_valid(target):
+		_native.call(&"damage", self, target, amount, at, ev)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## A physics ray in the world's space; empty when nothing was hit or there is no world.

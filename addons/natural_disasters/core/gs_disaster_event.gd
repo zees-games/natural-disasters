@@ -47,13 +47,9 @@ func progress() -> float:
 
 ## 0..1 strength multiplier: ramps up, holds, ramps down. Everything a disaster does is scaled
 ## by this so none of them starts or stops as a step.
+# native-twin: GSSimDisasters.envelope
 func envelope() -> float:
-	var third := duration / 3.0
-	var up := minf(RAMP_IN, third)
-	var down := minf(RAMP_OUT, third)
-	var a := clampf(elapsed / maxf(up, 0.001), 0.0, 1.0)
-	var b := clampf(remaining() / maxf(down, 0.001), 0.0, 1.0)
-	return smoothstep(0.0, 1.0, minf(a, b))
+	return native.call(&"envelope", self) if native != null else 0.0  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## A generator seeded from the record, fresh on every call: two machines asking for the same
@@ -128,3 +124,12 @@ func describe() -> String:
 	return "#%d %s intensity %.2f, %.0f of %.0f s, radius %.0f at (%.0f, %.0f, %.0f)" % [
 		id, kind, intensity, elapsed, duration, radius, origin.x, origin.y, origin.z,
 	]
+
+
+## GameSpice Sim's side of the addon, for what one record alone answers. Null without the library: disasters then stand
+## still. Every manager has one of its own.
+static var native: RefCounted = make_native()
+
+
+static func make_native() -> RefCounted:
+	return ClassDB.instantiate(&"GSSimDisasters") if ClassDB.class_exists(&"GSSimDisasters") else null

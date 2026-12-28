@@ -35,34 +35,11 @@ func build() -> void:
 	_bed = add_sound("rain_loop", true, -80.0)
 
 
+# native-twin: GSSimDisasters.draw
 func update_view(delta: float) -> void:
-	var at := viewer_position()
-	var here := presence(at) * event.envelope()
-	_rain.global_position = at + Vector3(0.0, RAIN_HEIGHT, 0.0)
-	_rain.emitting = here > 0.02
-	_rain.color = Color(0.8, 0.86, 1.0, 0.8 * here)
-	_dim.color.a = 0.32 * here * clampf(event.intensity, 0.3, 1.5)
-	_flash_level = maxf(_flash_level - delta * 3.5, 0.0)
-	_flash.color.a = _flash_level
-	if _bed != null:
-		_bed.volume_db = db(here * clampf(event.intensity, 0.3, 1.2), -8.0)
-
-	for i in range(_bolts.size() - 1, -1, -1):
-		var bolt: Node3D = _bolts[i][0]
-		_bolts[i][1] -= delta
-		if _bolts[i][1] <= 0.0 or not is_instance_valid(bolt):
-			if is_instance_valid(bolt):
-				bolt.queue_free()
-			_bolts.remove_at(i)
-		else:
-			bolt.visible = fmod(_bolts[i][1], 0.1) > 0.03
-	for i in range(_thunder.size() - 1, -1, -1):
-		_thunder[i][0] -= delta
-		if _thunder[i][0] <= 0.0:
-			var player: AudioStreamPlayer = _thunder[i][1]
-			if is_instance_valid(player):
-				player.play()
-			_thunder.remove_at(i)
+	var native := GSDisasterEvent.native
+	if native != null:
+		native.call(&"draw", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Draws a bolt to [param at] and schedules its thunder.

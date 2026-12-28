@@ -90,18 +90,8 @@ func _profile(t: float) -> float:
 	return 1.4 + (GSDisasterTornado.core_radius(event) * 2.6 - 1.4) * pow(t, 1.7)
 
 
+# native-twin: GSSimDisasters.draw
 func update_view(delta: float) -> void:
-	var c := GSDisasterTornado.centre(event, event.elapsed)
-	var env := event.envelope()
-	_funnel.global_position = Vector3(c.x, event.origin.y, c.z)
-	_funnel.scale = Vector3(1.0, 1.0, 1.0) * (0.15 + 0.85 * env)
-	_funnel.visible = env > 0.01
-	for i in _ring_nodes.size():
-		_ring_nodes[i].rotate_y(delta * (1.6 + 0.35 * i) * clampf(event.intensity, 0.5, 2.0))
-		_ring_nodes[i].position.x = sin(_age * 0.9 + i * 0.55) * 0.35 * i
-		_ring_nodes[i].position.z = cos(_age * 0.7 + i * 0.5) * 0.35 * i
-	_debris.emitting = env > 0.05
-	_dust.emitting = env > 0.05
-	if _roar != null:
-		var d := Vector2(viewer_position().x - c.x, viewer_position().z - c.z).length()
-		_roar.volume_db = db(clampf(1.0 - d / (event.radius * 2.5), 0.0, 1.0) * env, -3.0)
+	var native := GSDisasterEvent.native
+	if native != null:
+		native.call(&"draw", self, delta)  # perf-lint: allow dynamic_call a native class reached by name

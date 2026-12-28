@@ -1,7 +1,7 @@
 extends RefCounted
 
-## The disasters selftest's section on the native pushes: the same storms in script and in Rust must leave every body and
-## person the same.
+## The disasters selftest's section on the native step: the same storms twice must leave every body and person the same, and
+## a game's own kind keeps its wind.
 
 var _suite: Node = null
 
@@ -14,8 +14,7 @@ func _waived(native_class: StringName) -> bool:
 
 
 ## Every stock kind over the same bodies and people; what each ends up with.
-func _storm_of_all(in_rust: bool, kind: GSDisasterKind = null) -> Dictionary:
-	GSDisasterPushes.native = in_rust
+func _storm_of_all(kind: GSDisasterKind = null) -> Dictionary:
 	# Every storm starts at the same point of a frame, or the frames after it hold a different number of physics steps.
 	await _suite._frames(2)
 	var w: Dictionary = _suite._world()
@@ -49,7 +48,6 @@ func _storm_of_all(in_rust: bool, kind: GSDisasterKind = null) -> Dictionary:
 		out["people"].append([p.pushed, p.pushes, p.hp])
 	w["root"].queue_free()
 	await _suite._frames(1)
-	GSDisasterPushes.native = true
 	return out
 
 
@@ -61,19 +59,14 @@ class StillWind extends GSDisasterWind:
 
 func run(suite: Node) -> void:
 	_suite = suite
-	var script := await _storm_of_all(false)
-	var rust := await _storm_of_all(true)
-	var loaded := ClassDB.class_exists(GSDisasterPushes.NATIVE_CLASS)
-	_suite._check(loaded or _waived(GSDisasterPushes.NATIVE_CLASS), "GameSpice Sim is loaded, or both storms were the script's")
-	_suite._check((int(rust["native"]) > 0) == loaded and int(script["native"]) == 0,
-		"the bodies are pushed natively exactly when that is loaded and on (%d)" % rust["native"])
-	for key: String in ["balls", "people"]:
-		for i in (script[key] as Array).size():
-			if script[key][i] != rust[key][i]:
-				print("  %s %d: script %s, native %s" % [key, i, script[key][i], rust[key][i]])
-	_suite._check(rust["balls"] == script["balls"], "every body ends with the velocity the script gives it")
-	_suite._check(rust["people"] == script["people"], "every person gets the script's pushes and damage")
-	var own := await _storm_of_all(true, StillWind.new())
-	var own_script := await _storm_of_all(false, StillWind.new())
-	_suite._check(own["balls"] == own_script["balls"] and own["balls"] != rust["balls"],
-		"a kind whose script overrides its wind keeps it")
+	var first := await _storm_of_all()
+	var again := await _storm_of_all()
+	var loaded := GSDisasterEvent.native != null
+	_suite._check(loaded or _waived(&"GSSimDisasters"), "GameSpice Sim is loaded")
+	if not loaded:
+		return
+	_suite._check(int(first["native"]) > 0, "the bodies are pushed natively (%d)" % first["native"])
+	_suite._check(first["balls"] == again["balls"], "the same storms leave every body with the same velocity")
+	_suite._check(first["people"] == again["people"], "the same storms give every person the same pushes and damage")
+	var own := await _storm_of_all(StillWind.new())
+	_suite._check(own["balls"] != first["balls"], "a kind whose script overrides its wind keeps it")

@@ -37,8 +37,5 @@ addons/natural_disasters/runtime/gs_disaster_manager.gd::start::unported_gdscrip
 addons/natural_disasters/runtime/gs_disaster_manager.gd::state::unported_gdscript	1
 addons/natural_disasters/runtime/gs_disaster_manager.gd::value::unported_gdscript	22
 addons/natural_disasters/runtime/gs_disaster_manager.gd::world_node::unported_gdscript	3
-addons/natural_disasters/runtime/gs_disaster_pushes.gd::blast::unported_gdscript	5
-addons/natural_disasters/runtime/gs_disaster_pushes.gd::loose_bodies::unported_gdscript	1
-addons/natural_disasters/runtime/gs_disaster_pushes.gd::scans::unported_gdscript	2
 addons/natural_disasters/runtime/gs_disaster_view.gd::db::unported_gdscript	1
 addons/natural_disasters/runtime/gs_disaster_view.gd::refresh::unported_gdscript	2

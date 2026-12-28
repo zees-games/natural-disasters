@@ -38,19 +38,11 @@ func _process(delta: float) -> void:
 	step(delta)
 
 
+# native-twin: GSSimDisasters.shake
 func step(delta: float) -> void:
-	if camera == null or not is_instance_valid(camera):
-		return
-	_t += delta
-	var amount := 0.0
-	if manager != null and is_instance_valid(manager):
-		amount = manager.shake_at(camera.global_position) * strength
-	current = amount
-	# Two incommensurate sines per axis read as noise without a noise resource, and cost
-	# nothing on the web.
-	var k := amount * amount * MAX_OFFSET
-	camera.h_offset = k * (sin(_t * 43.0) * 0.6 + sin(_t * 71.3) * 0.4)
-	camera.v_offset = k * (sin(_t * 37.7 + 1.3) * 0.6 + sin(_t * 59.1) * 0.4)
+	var native := GSDisasterEvent.native
+	if native != null:
+		native.call(&"shake", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func _exit_tree() -> void:

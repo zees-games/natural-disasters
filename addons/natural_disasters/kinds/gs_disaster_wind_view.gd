@@ -28,18 +28,8 @@ func build() -> void:
 	_bed = add_sound("wind_loop", true, -80.0)
 
 
+# native-twin: GSSimDisasters.draw
 func update_view(_delta: float) -> void:
-	var at := viewer_position()
-	var env := event.envelope()
-	var g := GSDisasterWind.gust(event, event.elapsed)
-	var here := presence(at) * env
-	var dir := event.heading_vector()
-	var speed := 10.0 * event.intensity * g
-	_flakes.global_position = at - dir * 18.0 + Vector3(0.0, 4.0, 0.0)
-	_flakes.direction = dir + Vector3(0.0, -0.05, 0.0)
-	_flakes.initial_velocity_min = speed * 1.6
-	_flakes.initial_velocity_max = speed * 2.6
-	_flakes.emitting = here > 0.02
-	_veil.color.a = (0.45 if snow else 0.18) * here * g * clampf(event.intensity, 0.3, 1.5)
-	if _bed != null:
-		_bed.volume_db = db(here * g * clampf(event.intensity, 0.3, 1.3), -5.0)
+	var native := GSDisasterEvent.native
+	if native != null:
+		native.call(&"draw", self, delta)  # perf-lint: allow dynamic_call a native class reached by name
