@@ -27,37 +27,17 @@ func server_start(ev: GSDisasterEvent, ctx: GSDisasterManager) -> void:
 	st["rng"] = ev.rng(5)
 
 
-func server_tick(ev: GSDisasterEvent, delta: float, ctx: GSDisasterManager) -> void:
-	var st := ctx.state(ev)
-	st["clock"] = float(st["clock"]) + delta
-	if float(st["clock"]) < PULSE_INTERVAL:
-		return
-	st["clock"] = 0.0
-	var rng: RandomNumberGenerator = st["rng"]
-	var env := ev.envelope()
-	for b in ctx.bodies():
-		var f := _falloff(ev, b.global_position)
-		if f <= 0.0:
-			continue
-		var kick := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.3, 1.0), rng.randf_range(-1.0, 1.0))
-		ctx.impulse_body(b, kick * b.mass * 3.2 * ev.intensity * f * env, b.global_position)
-	for p in ctx.players():
-		var f := _falloff(ev, p.global_position)
-		if f > 0.0:
-			var stumble := Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0))
-			ctx.push_player(p, stumble * 1.1 * ev.intensity * f * env, ev)
-
-
 ## 0..1 by distance from the epicentre, squared so the edge is gentle.
+# native-twin: GSSimDisasters.falloff
 func _falloff(ev: GSDisasterEvent, at: Vector3) -> float:
-	var f := clampf(1.0 - ev.flat_distance(at) / ev.radius, 0.0, 1.0)
-	return f * f
+	var native := GSDisasterEvent.native
+	return native.call(&"falloff", ev, at) if native != null else 0.0  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# native-twin: GSSimDisasters.kind_shake
 func shake_at(ev: GSDisasterEvent, at: Vector3) -> float:
-	var f := clampf(1.0 - ev.flat_distance(at) / (ev.radius * 1.3), 0.0, 1.0)
-	var jolt := 0.85 + 0.15 * sin(ev.elapsed * 9.0)
-	return clampf((0.25 + 0.4 * ev.intensity) * f * ev.envelope() * jolt, 0.0, 1.0)
+	var native := GSDisasterEvent.native
+	return native.call(&"kind_shake", self, ev, at) if native != null else 0.0  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func make_view(_ev: GSDisasterEvent, _ctx: GSDisasterManager) -> GSDisasterView:

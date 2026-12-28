@@ -70,7 +70,7 @@ Subclass `GSDisasterKind` (`id`, `defaults()`, `server_start/tick/end`, `make_vi
 
 ## Native ticks
 
-With [GameSpice Sim](https://github.com/gamespice-platform/sim) in the project, the authority's pushes run in Rust: all running events over all loose bodies in one call. Without it the kinds' `server_tick` does the same work in GDScript with the same results. A kind or manager whose script overrides one of the replaced methods keeps it. `GSDisasterPushes.native = false` turns the native path off, and `native_impulses()` counts what it gave.
+The addon needs [GameSpice Sim](https://github.com/gamespice-platform/sim): the manager's step, the pushes, the views' frames and the camera shake run there in one call a tick. Without it nothing moves. A kind, view or manager whose script overrides a step (`server_tick`, `wind_at`, `_falloff`, `shake_at`, `update_view`, `bodies`, `impulse_body`, `push_player`, `damage`) keeps it. `native_impulses()` counts the impulses given.
 
 ## Settings and cvars
 

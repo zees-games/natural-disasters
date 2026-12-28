@@ -51,9 +51,10 @@ func viewer_position() -> Vector3:
 
 
 ## 0..1: how much of the event the viewer is inside, by horizontal distance to its origin.
+# native-twin: GSSimDisasters.presence
 func presence(at: Vector3) -> float:
-	var d := event.flat_distance(at)
-	return clampf(1.0 - (d - event.radius * 0.6) / maxf(event.radius * 0.4, 0.001), 0.0, 1.0)
+	var native := GSDisasterEvent.native
+	return native.call(&"presence", event, at) if native != null else 0.0  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## A full-screen colour overlay, mouse-transparent, under [member _overlay_layer].

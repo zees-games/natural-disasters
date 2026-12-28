@@ -21,11 +21,8 @@ func build() -> void:
 	_rumble = add_sound("quake_rumble", true, -80.0)
 
 
-func update_view(_delta: float) -> void:
-	var at := viewer_position()
-	var here := clampf(1.0 - event.flat_distance(at) / (event.radius * 1.3), 0.0, 1.0) * event.envelope()
-	_dust.global_position = Vector3(at.x, event.origin.y, at.z)
-	_dust.emitting = here > 0.05
-	_dust.color.a = 0.4 * here
-	if _rumble != null:
-		_rumble.volume_db = db(here * clampf(0.5 * event.intensity + 0.3, 0.3, 1.0), -2.0)
+# native-twin: GSSimDisasters.draw
+func update_view(delta: float) -> void:
+	var native := GSDisasterEvent.native
+	if native != null:
+		native.call(&"draw", self, delta)  # perf-lint: allow dynamic_call a native class reached by name

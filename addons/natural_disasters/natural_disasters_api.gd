@@ -14,5 +14,7 @@ extends RefCounted
 # 3: GSDisasterDirector.frequency, round_started, effective_frequency and draw_overrides;
 #    GSDisasterManager.bounds_fn, play_bounds, forget_bounds and ground_under; settings
 #    director_frequency, director_grace and director_intensity_min/max.
-const LEVEL := 3
-const OLDEST := 1
+# 4: GSDisasterPushes and GSDisasterManager.known_bodies are gone and blast_bodies returns nothing;
+#    GameSpice Sim (GSSimDisasters) moves bodies and players.
+const LEVEL := 4
+const OLDEST := 4

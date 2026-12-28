@@ -28,52 +28,32 @@ func defaults() -> Dictionary:
 
 
 ## Gust factor 0.3..1 at time [param t].
+# native-twin: GSSimDisasters.gust
 static func gust(ev: GSDisasterEvent, t: float) -> float:
-	var r := ev.rng(3)
-	var a := r.randf() * TAU
-	var b := r.randf() * TAU
-	return 0.65 + 0.35 * sin(t * 0.8 + a) * sin(t * 0.27 + b)
+	var native := GSDisasterEvent.native
+	return native.call(&"gust", ev, t) if native != null else 0.0  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## The wind now, before it fades at the rim.
+# native-twin: GSSimDisasters.full_wind
 static func full_wind(ev: GSDisasterEvent) -> Vector3:
-	return ev.heading_vector() * 10.0 * ev.intensity * gust(ev, ev.elapsed) * ev.envelope()
+	var native := GSDisasterEvent.native
+	return native.call(&"full_wind", ev) if native != null else Vector3.ZERO  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# native-twin: GSSimDisasters.kind_wind
 func wind_at(ev: GSDisasterEvent, at: Vector3) -> Vector3:
-	var d := ev.flat_distance(at)
-	if d >= ev.radius:
-		return Vector3.ZERO
-	var edge := clampf((ev.radius - d) / (ev.radius * 0.25), 0.0, 1.0)
-	return full_wind(ev) * edge
-
-
-func server_tick(ev: GSDisasterEvent, delta: float, ctx: GSDisasterManager) -> void:
-	var gain := float(ctx.value("wind_push", 0.35))
-	var cap := float(ctx.value("wind_max_accel", 3.0))
-	for b in ctx.bodies():
-		var w := wind_at(ev, b.global_position)
-		if w == Vector3.ZERO:
-			continue
-		var accel := push_accel(w, b.linear_velocity, gain * float(b.get_meta(SCALE_META, 1.0)), cap)
-		ctx.impulse_body(b, accel * b.mass * delta, b.global_position)
-	for p in ctx.players():
-		var w := wind_at(ev, p.global_position)
-		if w != Vector3.ZERO:
-			ctx.push_player(p, w * 0.5 * delta, ev)
+	var native := GSDisasterEvent.native
+	return native.call(&"kind_wind", self, ev, at) if native != null else Vector3.ZERO  # perf-lint: allow dynamic_call a native class reached by name
 
 
 ## Acceleration the wind gives a body moving at [param v]: [param gain] per m/s of wind, capped
 ## at [param cap] m/s^2, fading to nothing once the body moves with the wind. Never a pull toward
 ## the wind's velocity, so a body's speed against the wind is not braked beyond that push.
+# native-twin: GSSimDisasters.push_accel
 static func push_accel(w: Vector3, v: Vector3, gain: float, cap: float) -> Vector3:
-	var speed := w.length()
-	if speed < 0.001:
-		return Vector3.ZERO
-	var dir := w / speed
-	var along := Vector3(v.x, 0.0, v.z).dot(dir)
-	var room := 1.0 - clampf(along / speed, 0.0, 1.0)
-	return dir * minf(speed * gain, cap) * room
+	var native := GSDisasterEvent.native
+	return native.call(&"push_accel", w, v, gain, cap) if native != null else Vector3.ZERO  # perf-lint: allow dynamic_call a native class reached by name
 
 
 func shake_at(_ev: GSDisasterEvent, _at: Vector3) -> float:
