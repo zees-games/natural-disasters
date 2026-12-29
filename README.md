@@ -4,6 +4,18 @@ Server-authoritative natural disasters for Godot 4: thunderstorm, tornado, blizz
 
 A disaster is a small record (`GSDisasterEvent`) that the authority sends once. Paths, gusts and shaking are deterministic functions of the record's seed and elapsed time, so clients draw the same funnel without a position ever being sent. The only per-event traffic afterwards is lightning strikes. Clients draw and never simulate.
 
+## In game
+
+Captured in [Fatal Contact](https://github.com/zees-games/game-fatal-contact) on its `dm_atrium` map.
+
+| Thunderstorm | Tornado |
+| --- | --- |
+| ![Thunderstorm](docs/media/thunderstorm.gif) | ![Tornado](docs/media/tornado.gif) |
+| **Blizzard** | **Wind** |
+| ![Blizzard](docs/media/blizzard.gif) | ![Wind](docs/media/wind.gif) |
+| **Earthquake** | |
+| ![Earthquake](docs/media/earthquake.gif) | |
+
 ## Download / Getting started
 
 This is a content pack for a GameSpice game, not a standalone download. Install [Godot 4.7](https://godotengine.org/download), then let [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) clone the game and link this pack into it:
