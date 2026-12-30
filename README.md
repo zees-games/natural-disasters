@@ -10,11 +10,11 @@ Captured in [Fatal Contact](https://github.com/zees-games/game-fatal-contact) on
 
 | Thunderstorm | Tornado |
 | --- | --- |
-| ![Thunderstorm](docs/media/thunderstorm.gif) | ![Tornado](docs/media/tornado.gif) |
+| ![Thunderstorm](https://raw.githubusercontent.com/zees-games/natural-disasters/main/docs/media/thunderstorm.gif) | ![Tornado](https://raw.githubusercontent.com/zees-games/natural-disasters/main/docs/media/tornado.gif) |
 | **Blizzard** | **Wind** |
-| ![Blizzard](docs/media/blizzard.gif) | ![Wind](docs/media/wind.gif) |
+| ![Blizzard](https://raw.githubusercontent.com/zees-games/natural-disasters/main/docs/media/blizzard.gif) | ![Wind](https://raw.githubusercontent.com/zees-games/natural-disasters/main/docs/media/wind.gif) |
 | **Earthquake** | |
-| ![Earthquake](docs/media/earthquake.gif) | |
+| ![Earthquake](https://raw.githubusercontent.com/zees-games/natural-disasters/main/docs/media/earthquake.gif) | |
 
 ## Download / Getting started
 
