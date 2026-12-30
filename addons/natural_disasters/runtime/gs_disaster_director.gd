@@ -37,6 +37,7 @@ var _countdown: float = -1.0
 var _grace: float = -1.0
 var _rng := RandomNumberGenerator.new()
 var _seeded: bool = false
+var _native: RefCounted = GSDisasterEvent.make_native()
 
 
 func _ready() -> void:
@@ -73,11 +74,9 @@ func schedule_in(seconds: float) -> void:
 
 
 ## [member frequency] times the `director_frequency` setting, never negative.
-# hot-script: two multiplications, no bodies or particles.
+# native-twin: GSSimDisasters.director_frequency
 func effective_frequency() -> float:
-	if manager == null:
-		return maxf(frequency, 0.0)
-	return maxf(frequency, 0.0) * maxf(float(manager.value("director_frequency", 1.0)), 0.0)
+	return _native.director_frequency(self) if _native != null else 0.0
 
 
 ## Call on the authority when a round starts or a map changes: ends what is running (unless
@@ -92,27 +91,25 @@ func round_started(stop_running: bool = true) -> void:
 		manager.stop()
 
 
-# hot-script: constant work per tick, no loop over bodies or particles.
+# native-twin: GSSimDisasters.director_step
 func step(delta: float) -> void:
-	if manager == null or not manager.authority:
-		return
-	if not bool(manager.value("director_enabled", true)):
-		return
+	if _native != null:
+		_native.director_step(self, delta)
+
+
+## Readies whichever of the seed, the grace and the wait is not set yet; gs-sim asks once a round.
+func _arm() -> void:
 	_seed_once()
 	if _grace < 0.0:
 		_grace = maxf(float(manager.value("director_grace", 30.0)), 0.0)
 	if _countdown < 0.0:
 		_countdown = _draw_gap()
-		return
-	if _grace > 0.0:
-		_grace = maxf(_grace - delta, 0.0)
-		return
-	var f := effective_frequency()
-	_countdown -= delta * f
-	if f <= 0.0 or _countdown > 0.0:
-		return
+
+
+## The wait is over: starts a disaster, or waits again. gs-sim asks, with the frequency in force.
+func _strike_due(often: float) -> void:
 	if manager.active_count() >= int(manager.value("max_active", 1)):
-		_countdown = 5.0 * f
+		_countdown = 5.0 * often
 		return
 	var id := choose()
 	if id == &"":
