@@ -1,5 +1,7 @@
 class_name GSDisasterShake
-extends Node
+extends GSSimDisasterShakeNode
+
+var _shake_native: RefCounted = GSDisasterEvent.native
 
 ## Shakes a camera when [method GSDisasterManager.shake_at] says the ground is moving where
 ## it is. Moves `h_offset` and `v_offset` only, never the camera's transform: a first-person
@@ -32,10 +34,6 @@ func _ready() -> void:
 			camera = res.value
 	if manager == null and manager_ref != null:
 		manager = manager_ref.resolve_or_null(self, "disasters.shake") as GSDisasterManager
-
-
-func _process(delta: float) -> void:
-	step(delta)
 
 
 # native-twin: GSSimDisasters.shake

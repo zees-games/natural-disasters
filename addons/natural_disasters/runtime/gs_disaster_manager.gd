@@ -1,5 +1,5 @@
 class_name GSDisasterManager
-extends Node
+extends GSSimDisasterNode
 
 ## Runs the disasters of one world: starts them, steps them, draws them, and answers a
 ## game's questions about them. One per world, placed by the game (no autoload), on the
@@ -434,10 +434,6 @@ func broadcast(ev: GSDisasterEvent, msg: Dictionary) -> void:
 
 
 # --- Stepping ---------------------------------------------------------------
-
-func _physics_process(delta: float) -> void:
-	step(delta)
-
 
 ## Advances every disaster by [param delta]. Public so a suite, or a game that steps its
 ## world by hand, can drive it without a scene tree.

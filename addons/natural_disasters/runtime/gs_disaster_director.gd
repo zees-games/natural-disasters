@@ -1,5 +1,5 @@
 class_name GSDisasterDirector
-extends Node
+extends GSSimDisasterNode
 
 ## Decides when the next disaster happens and which one. A timer and a weighted draw, nothing
 ## more: every number is a cvar (`disaster_interval_min`, `_interval_max`, `_max_active`,
@@ -52,10 +52,6 @@ func _ready() -> void:
 		else:
 			GSLog.warn(CHANNEL, "no disaster manager found", {"why": res.error.message})
 	_rng.randomize()
-
-
-func _physics_process(delta: float) -> void:
-	step(delta)
 
 
 ## Seconds until the next draw, grace included, or -1 before the first is armed (INF while
