@@ -11,9 +11,6 @@ extends GSDisasterKind
 
 ## Strikes per second at intensity 1 and full strength.
 const STRIKE_RATE := 0.22
-const AIMED_SHARE := 0.5
-const BLAST_RADIUS := 6.0
-const HIT_RADIUS := 2.5
 const SOUND_SPEED := 343.0
 const MAX_THUNDER_DELAY := 4.0
 const SOUNDS := ["thunder_1", "thunder_2", "thunder_3"]
@@ -37,45 +34,9 @@ func server_start(ev: GSDisasterEvent, ctx: GSDisasterManager) -> void:
 ## Brings one bolt down now and returns where. Public so a game can call lightning on cue:
 ## [param aim] is a Vector3 to strike at (the bolt finds the ground under it), or null to
 ## draw a point as the storm would.
+# native-twin: GSSimDisasters.strike
 func strike(ev: GSDisasterEvent, ctx: GSDisasterManager, aim_at: Variant = null) -> Vector3:
-	var st := ctx.state(ev)
-	var rng: RandomNumberGenerator = st.get("rng", ev.rng(11))
-	var aim: Vector3 = aim_at if aim_at is Vector3 else _aim_point(ev, ctx, rng)
-	var hit := ctx.raycast(aim + Vector3.UP * 80.0, aim + Vector3.DOWN * 60.0)
-	var at: Vector3 = hit["position"] if hit.has("position") else Vector3(aim.x, ev.origin.y, aim.z)
-	var collider: Object = hit.get("collider", null)
-
-	var amount := float(ctx.value("lightning_damage", 30.0)) * ev.intensity
-	ctx.damage(collider, amount, at, ev)
-	for p in ctx.players():
-		var d := p.global_position.distance_to(at)
-		if d <= HIT_RADIUS and p != collider:
-			ctx.damage(p, amount * (1.0 - d / (HIT_RADIUS * 1.5)), at, ev)
-		if d <= BLAST_RADIUS:
-			var away := (p.global_position - at).normalized()
-			ctx.push_player(p, (away + Vector3.UP * 0.6) * (7.0 * ev.intensity * (1.0 - d / BLAST_RADIUS)), ev)
-	ctx.blast_bodies(at, BLAST_RADIUS, ev.intensity)
-	st["target"] = collider
-	ctx.broadcast(ev, {"t": "strike", "p": [at.x, at.y, at.z], "n": rng.randi()})
-	st.erase("target")
-	return at
-
-
-func _aim_point(ev: GSDisasterEvent, ctx: GSDisasterManager, rng: RandomNumberGenerator) -> Vector3:
-	if rng.randf() < AIMED_SHARE:
-		var targets: Array[Node3D] = []
-		for p in ctx.players():
-			if ev.flat_distance(p.global_position) <= ev.radius:
-				targets.append(p)
-		for b in ctx.bodies():
-			if ev.flat_distance(b.global_position) <= ev.radius:
-				targets.append(b)
-		if not targets.is_empty():
-			var t: Node3D = targets[rng.randi() % targets.size()]
-			return t.global_position + Vector3(rng.randf_range(-4.0, 4.0), 0.0, rng.randf_range(-4.0, 4.0))
-	var angle := rng.randf() * TAU
-	var r := sqrt(rng.randf()) * ev.radius
-	return ev.origin + Vector3(cos(angle) * r, 0.0, sin(angle) * r)
+	return ctx.strike(self, ev, aim_at)
 
 
 func on_message(ev: GSDisasterEvent, msg: Dictionary, ctx: GSDisasterManager) -> void:

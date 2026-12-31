@@ -595,7 +595,7 @@ func bodies() -> Array[RigidBody3D]:
 	return out
 
 
-## Throws the bodies within [param reach] of a lightning strike natively. False when the kind must do it itself.
+## Throws the bodies within [param reach] of a lightning strike natively.
 # native-twin: GSSimDisasters.blast
 func blast_bodies(strike: Vector3, reach: float, intensity: float) -> void:
 	if _native != null:
@@ -613,18 +613,18 @@ func _collect_bodies(node: Node, out: Array[RigidBody3D]) -> void:
 		out.assign(_native.call(&"under", node, out))  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# native-twin: GSSimDisasters.players
 func players() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	if players_fn.is_valid():
-		for p in players_fn.call():
-			if p is Node3D and is_instance_valid(p):
-				out.append(p)
-		return out
-	if is_inside_tree():
-		for p in get_tree().get_nodes_in_group(PLAYER_GROUP):
-			if p is Node3D:
-				out.append(p)
+	if _native != null:
+		out.assign(_native.call(&"players", self))  # perf-lint: allow dynamic_call a native class reached by name
 	return out
+
+
+## One bolt of [param kind], for [method GSDisasterThunderstorm.strike]: where it landed.
+# native-twin: GSSimDisasters.strike
+func strike(kind: GSDisasterKind, ev: GSDisasterEvent, aim: Variant) -> Vector3:
+	return _native.call(&"strike", self, kind, ev, aim) if _native != null else Vector3.ZERO  # perf-lint: allow dynamic_call a native class reached by name
 
 
 # native-twin: GSSimDisasters.push_player
