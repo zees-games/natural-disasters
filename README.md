@@ -58,7 +58,7 @@ Queries for a game's own physics: `wind_at(point)` (a vehicle can be pushed by i
 
 ## Wiring it into a game (Fatal Contact)
 
-Link `addons/natural_disasters` into the game's `addons/` (it needs `gs_core`; `gs_server` and `gs_sim` are optional). No map setup is needed.
+Link `addons/natural_disasters` into the game's `addons/` (it needs `gs_core` and `gs_sim`; `gs_server` is optional). No map setup is needed.
 
 Every machine adds one `GSDisasterManager` under the node the map is loaded into (or set its `world`) and one `GSDisasterShake`:
 
