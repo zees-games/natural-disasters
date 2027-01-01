@@ -1,9 +1,2 @@
 # gd-native
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-addons/natural_disasters/kinds/gs_disaster_thunderstorm.gd::_aim_point::hot_gdscript	14
-addons/natural_disasters/kinds/gs_disaster_thunderstorm.gd::strike::hot_gdscript	20
-addons/natural_disasters/kinds/gs_disaster_tornado.gd::core_radius::hot_gdscript	1
-addons/natural_disasters/runtime/gs_disaster_director.gd::_physics_process::hot_gdscript	1
-addons/natural_disasters/runtime/gs_disaster_manager.gd::_end::hot_gdscript	13
-addons/natural_disasters/runtime/gs_disaster_manager.gd::_physics_process::hot_gdscript	1
-addons/natural_disasters/runtime/gs_disaster_shake.gd::_process::hot_gdscript	1
