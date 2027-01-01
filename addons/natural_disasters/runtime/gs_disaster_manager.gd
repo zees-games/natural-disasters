@@ -449,6 +449,7 @@ func active() -> Array[GSDisasterEvent]:
 	return _events.duplicate()
 
 
+# hot-script: rules asked when a disaster is picked and by the status command. Per-tick work here: WRITE IT IN RUST.
 func active_count() -> int:
 	return _events.size()
 
