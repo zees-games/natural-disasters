@@ -497,6 +497,7 @@ func wind_at(at: Vector3) -> Vector3:
 	return _native.call(&"wind_at", self, at) if _native != null else Vector3.ZERO  # perf-lint: allow dynamic_call a native class reached by name
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func world_node() -> Node3D:
 	if world == null:
 		return get_parent() as Node3D
