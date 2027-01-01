@@ -16,5 +16,6 @@ extends RefCounted
 #    director_frequency, director_grace and director_intensity_min/max.
 # 4: GSDisasterPushes and GSDisasterManager.known_bodies are gone and blast_bodies returns nothing;
 #    GameSpice Sim (GSSimDisasters) moves bodies and players.
-const LEVEL := 4
+# 5: GSDisasterManager.strike. Three constants of GSDisasterThunderstorm are gone (GameSpice Sim holds them).
+const LEVEL := 5
 const OLDEST := 4
